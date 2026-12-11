@@ -568,8 +568,12 @@ def inventario(forzar=False):
 
 def nombre_equipo(inv):
     eq = inv["equipo"]
-    partes = [eq.get("fabricante") or "", eq.get("modelo") or ""]
-    txt = " ".join(p for p in partes if p).strip()
+    fab = (eq.get("fabricante") or "").strip()
+    mod = (eq.get("modelo") or "").strip()
+    # "HP" + "HP Z1 Tower..." -> "HP Z1 Tower..." (muchos fabricantes repiten la marca en el modelo)
+    if fab and mod and mod.lower().startswith(fab.split()[0].lower().rstrip(".,")):
+        fab = ""
+    txt = " ".join(p for p in (fab, mod) if p).strip()
     return txt or eq.get("nombre_host") or "Equipo"
 
 

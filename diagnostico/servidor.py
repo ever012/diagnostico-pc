@@ -14,7 +14,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from . import util, sysinfo, prueba_sistema, prueba_disco
+from . import consola, util, sysinfo, prueba_sistema, prueba_disco
 from .diagnostico import Diagnostico, CARPETA_REPORTES, resumen_reporte
 from .sensores import Sensores
 from .version import NOMBRE, VERSION
@@ -355,10 +355,12 @@ def main(argv=None):
     print("")
     print("Equipo: %s" % sysinfo.nombre_equipo(app.inv))
     print("Permisos de administrador: %s" % ("sí" if util.es_admin() else "NO (algunas pruebas quedarán limitadas)"))
-    print("Interfaz: %s" % url)
+    print("Página del diagnóstico: %s" % url)
     print("Reportes: %s" % CARPETA_REPORTES)
     print("")
-    print("Deja esta ventana abierta mientras uses el diagnóstico. Para salir, usa el botón «Salir» o Ctrl+C.")
+    print("Elige las pruebas en el navegador y pulsa «Empezar». Aquí también verás el avance.")
+    print("Si cerraste la página, pulsa Enter en esta ventana para volver a abrirla.")
+    print("Deja esta ventana abierta mientras uses el diagnóstico. Para salir: botón «Salir» o Ctrl+C.")
     if args.archivo_url:
         try:
             os.makedirs(os.path.dirname(os.path.abspath(args.archivo_url)), exist_ok=True)
@@ -369,11 +371,22 @@ def main(argv=None):
             pass
     if not args.sin_navegador:
         threading.Timer(0.8, abrir_en_sistema, args=(url,)).start()
+
+    restaurar_ventana = consola.preparar_ventana()
+    avance = consola.Consola(app.diag)
+    avance.start()
+
+    def reabrir():
+        avance.linea("Abriendo la página del diagnóstico en el navegador...")
+        abrir_en_sistema(url)
+    avance.escuchar_enter(reabrir)
     try:
         servidor.serve_forever(poll_interval=0.5)
     except KeyboardInterrupt:
         pass
     finally:
+        avance.detener()
+        restaurar_ventana()
         app.sensores.detener()
         app.diag.cancelar()
         servidor.server_close()

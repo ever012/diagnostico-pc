@@ -65,7 +65,7 @@ URLF="$URLD/url"
   done
 ) &
 ESPERA=$!
-trap 'kill "$ESPERA" 2>/dev/null; rm -rf "$URLD"' EXIT
+trap 'kill "$ESPERA" 2>/dev/null; rm -rf "$URLD"; [ -t 0 ] && stty echo 2>/dev/null' EXIT
 
 # Variables del escritorio, para que el programa pueda abrir la carpeta de reportes como tu usuario.
 ENTORNO=()

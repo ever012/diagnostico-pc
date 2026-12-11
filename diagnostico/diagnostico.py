@@ -404,6 +404,42 @@ class Diagnostico:
             self.corriendo = False
 
     # ------------------------------------------------------------ estado para la interfaz
+    def progreso(self, desde_log=0):
+        """Lo justo para la barra de progreso de la consola (sin sensores)."""
+        with self.lock:
+            rep = self.rep
+            total = hecho = 0.0
+            actual, i_actual, n_pasos = None, 0, 0
+            if rep:
+                n_pasos = len(rep["pasos"])
+                for i, p in enumerate(rep["pasos"]):
+                    est = p.get("est", 10)
+                    total += est
+                    if p["estado"] == "hecho":
+                        hecho += est
+                    elif i == self.paso_actual:
+                        hecho += est * min(1.0, max(0.0, self.progreso_paso))
+                        actual, i_actual = p["nombre"], i + 1
+            n = len(self.registro)
+            desde_log = max(0, min(int(desde_log), n))
+            return {
+                "corriendo": self.corriendo,
+                "id": rep["id"] if rep else None,
+                "inicio": rep.get("inicio") if rep else None,
+                "fin": rep.get("fin") if rep else None,
+                "veredicto": rep.get("veredicto") if rep else None,
+                "cancelado": bool(rep and rep.get("estado_ejecucion") == "cancelado"),
+                "carpeta": self.carpeta,
+                "frac": (hecho / total) if total else 0.0,
+                "est_total": total,
+                "est_hecho": hecho,
+                "paso": actual,
+                "i_paso": i_actual,
+                "n_pasos": n_pasos,
+                "registro": self.registro[desde_log:],
+                "registro_n": n,
+            }
+
     def estado(self, desde_log=0, desde_t=0.0):
         with self.lock:
             rep = self.rep
