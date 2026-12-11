@@ -1,0 +1,7 @@
+Carpeta opcional para herramientas externas que el diagnóstico usa si las encuentra.
+
+- smartctl.exe (Windows) o smartctl (Linux/macOS), de smartmontools: https://www.smartmontools.org/
+  Da la salud SMART completa de los discos. En Windows sirve copiar aquí el smartctl.exe que
+  queda en "C:\Program Files\smartmontools\bin" después de instalar smartmontools en cualquier PC.
+
+El programa busca primero en esta carpeta y después en las rutas normales del sistema.

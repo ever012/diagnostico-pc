@@ -1,0 +1,3 @@
+# No hace falta instalar nada: el programa usa solo la biblioteca estándar de Python.
+# Opcional, mejora algunas lecturas (uso del procesador, memoria, arranque del sistema):
+psutil>=5.8

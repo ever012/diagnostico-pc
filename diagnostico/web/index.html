@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnóstico de PC</title>
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header class="barra">
+  <div class="barra-in">
+    <div>
+      <div class="marca">Diagnóstico de PC</div>
+      <div class="sub" id="version">versión</div>
+    </div>
+    <nav>
+      <a href="#historial" class="enlace-barra">Historial</a>
+      <button id="btn-salir" class="btn-barra" type="button">Salir</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div id="avisos"></div>
+
+  <section class="tarjeta" id="tarjeta-equipo">
+    <h2>Equipo</h2>
+    <div id="equipo-nombre" class="equipo-nombre">Leyendo el equipo…</div>
+    <ul id="equipo-lineas" class="lineas"></ul>
+    <div class="fila-botones">
+      <button id="btn-releer" type="button">Volver a leer</button>
+      <button id="btn-contar" type="button">Contar errores desde hoy</button>
+      <span id="contar-txt" class="nota"></span>
+    </div>
+  </section>
+
+  <section class="tarjeta" id="tarjeta-pruebas">
+    <h2>Pruebas</h2>
+    <div class="presets" role="group" aria-label="Tipo de prueba">
+      <button type="button" class="preset" data-preset="rapido">Rápido (~15 min)</button>
+      <button type="button" class="preset" data-preset="completo">Completo (~45 min)</button>
+      <button type="button" class="preset" data-preset="sistema">Solo sistema (~1 min)</button>
+    </div>
+    <div id="lista-pruebas" class="lista-pruebas"></div>
+    <div class="pie-pruebas">
+      <button id="btn-empezar" class="primario" type="button">Empezar</button>
+      <span id="estimado" class="nota"></span>
+    </div>
+  </section>
+
+  <section class="tarjeta oculto" id="tarjeta-curso" aria-live="polite">
+    <h2>Diagnóstico en curso</h2>
+    <ol id="pasos" class="pasos"></ol>
+    <div class="barra-progreso" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div id="progreso"></div></div>
+    <div id="estado-txt" class="estado-txt"></div>
+    <button id="btn-cancelar" type="button">Cancelar</button>
+  </section>
+
+  <section class="tarjeta oculto" id="tarjeta-gpu">
+    <h2>Prueba de la placa de video</h2>
+    <p class="nota">No minimices ni cambies de pestaña mientras dure esta prueba. Si ves manchas, rayas o colores
+      raros en la animación, anótalo: también son síntomas de falla.</p>
+    <div class="lienzo-gpu" id="lienzo-gpu"></div>
+    <div id="gpu-txt" class="estado-txt"></div>
+  </section>
+
+  <section class="tarjeta oculto" id="tarjeta-resultado">
+    <div id="banda" class="banda"></div>
+    <div class="fila-botones">
+      <a id="btn-pdf" class="boton primario" target="_blank" rel="noopener">Ver el PDF</a>
+      <button id="btn-carpeta" type="button">Abrir la carpeta del reporte</button>
+      <button id="btn-nuevo" type="button">Nuevo diagnóstico</button>
+    </div>
+    <h3>Resultados</h3>
+    <div id="resultados"></div>
+  </section>
+
+  <section class="tarjeta" id="tarjeta-sensores">
+    <h2>Sensores en vivo</h2>
+    <div id="graficos"></div>
+    <div id="ahora" class="nota"></div>
+  </section>
+
+  <section class="tarjeta" id="tarjeta-registro">
+    <h2>Registro</h2>
+    <pre id="registro" class="registro" tabindex="0"></pre>
+  </section>
+
+  <section class="tarjeta" id="historial">
+    <h2>Historial de diagnósticos</h2>
+    <div id="lista-historial" class="nota">Cargando…</div>
+    <div class="fila-botones"><button id="btn-carpeta-todos" type="button">Abrir la carpeta de reportes</button></div>
+  </section>
+
+  <section class="tarjeta oculto" id="tarjeta-reparar">
+    <details>
+      <summary><h2 class="en-linea">Reparar el sistema</h2></summary>
+      <p class="nota">Herramientas del propio sistema operativo. No borran tus archivos. El avance aparece en el registro.</p>
+      <div id="lista-reparar"></div>
+    </details>
+  </section>
+</main>
+<footer class="pie">Todo se ejecuta en este equipo. Los reportes se guardan en la carpeta <code>reportes</code> del programa.</footer>
+<script src="gpu.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

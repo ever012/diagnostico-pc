@@ -1,0 +1,10 @@
+# resultados y configuración local
+reportes/
+datos/
+# Python portable de Windows (lo descarga INICIAR.bat / PREPARAR_PENDRIVE.bat)
+python/
+# herramientas que cada uno copia (smartctl.exe, etc.)
+herramientas/*
+!herramientas/LEEME.txt
+__pycache__/
+*.pyc
