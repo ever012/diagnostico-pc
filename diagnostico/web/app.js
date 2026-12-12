@@ -1,8 +1,20 @@
 'use strict';
 /* Interfaz del diagnóstico: habla con el servidor local por /api/*. */
 
-const TOKEN = new URLSearchParams(location.hash.slice(1)).get('t') || sessionStorage.getItem('diag-token') || '';
+/* La clave de acceso viene en la dirección (#t=...) y cambia cada vez que se abre el programa. */
+const claveDeLaDireccion = () => new URLSearchParams(location.hash.slice(1)).get('t') || '';
+const TOKEN = claveDeLaDireccion() || sessionStorage.getItem('diag-token') || '';
 if (TOKEN) sessionStorage.setItem('diag-token', TOKEN);
+// Si en esta pestaña se pega la dirección nueva, el navegador no recarga la página (solo cambia lo que va
+// después de #) y seguiría usando la clave vieja: se recarga para tomar la nueva.
+window.addEventListener('hashchange', () => {
+  const t = claveDeLaDireccion();
+  if (t && t !== TOKEN) {
+    sessionStorage.setItem('diag-token', t);
+    location.reload();
+  }
+});
+let sesionVieja = false;
 const PESTANA = Math.random().toString(36).slice(2) + Date.now().toString(36);
 
 const $ = (s) => document.querySelector(s);
@@ -32,8 +44,22 @@ async function api(ruta, cuerpo) {
   });
   let j = {};
   try { j = await r.json(); } catch (e) { /* vacío */ }
-  if (!r.ok) throw new Error(j.mensaje || j.error || ('Error ' + r.status));
+  if (!r.ok) {
+    if (r.status === 403 && j.clave_vieja) avisarSesionVieja();
+    throw new Error(j.mensaje || j.error || ('El programa respondió con un error (código ' + r.status + '). Recarga la página con F5.'));
+  }
   return j;
+}
+
+/* Pestaña que quedó de una vez anterior en que se abrió el programa: su clave ya no sirve. */
+function avisarSesionVieja() {
+  if (sesionVieja) return;
+  sesionVieja = true;
+  pintarAvisos(el('div', { class: 'aviso mal' },
+    el('strong', { text: 'Esta pestaña es de una vez anterior en que abriste el programa' }),
+    'Cada vez que se abre, el programa usa una clave nueva, y esta pestaña tiene la vieja. ' +
+    'Ciérrala y usa la pestaña que se abrió al iniciar el programa. Si no la encuentras, pulsa Enter ' +
+    'en la ventana negra del programa y se abrirá una nueva.'));
 }
 
 const clase = (s) => String(s || '').replace(/\s+/g, '-');
@@ -495,6 +521,7 @@ function procesarEstado(e) {
 }
 
 async function ciclo() {
+  if (sesionVieja) return;
   try {
     const e = await api('/api/estado?log=' + logN + '&t=' + ultT);
     if (fallosConexion >= 3) pintarAvisos();
@@ -502,12 +529,12 @@ async function ciclo() {
     procesarEstado(e);
   } catch (err) {
     fallosConexion++;
-    if (fallosConexion === 3) {
+    if (fallosConexion === 3 && !sesionVieja) {
       pintarAvisos(el('div', { class: 'aviso mal' }, el('strong', { text: 'Se perdió la conexión con el programa' }),
         '¿Se cerró la ventana del programa (consola / terminal)? Vuelve a abrir el diagnóstico.'));
     }
   }
-  setTimeout(ciclo, corriendo ? 1000 : 2500);
+  if (!sesionVieja) setTimeout(ciclo, corriendo ? 1000 : 2500);
 }
 
 /* ------------------------------------------------------------------ arranque */
@@ -543,7 +570,10 @@ async function arrancar() {
   try {
     info = await api('/api/info');
   } catch (e) {
-    pintarAvisos(el('div', { class: 'aviso mal' }, el('strong', { text: 'No se pudo conectar con el programa' }), e.message));
+    if (!sesionVieja) {
+      pintarAvisos(el('div', { class: 'aviso mal' }, el('strong', { text: 'No se pudo conectar con el programa' }),
+        e.message === 'Failed to fetch' ? '¿Está abierta la ventana negra del programa? Si la cerraste, ábrelo de nuevo.' : e.message));
+    }
     return;
   }
   pintarEquipo();

@@ -260,6 +260,18 @@ def crear_manejador(app):
             return self.headers.get("Host", "") in hosts_validos
 
         def _procesar(self, metodo):
+            crudo = b""
+            if metodo == "POST":
+                try:
+                    largo = int(self.headers.get("Content-Length") or 0)
+                except ValueError:
+                    largo = -1
+                if largo < 0 or largo > 2_000_000:
+                    self.close_connection = True
+                    return self._enviar(413, {"error": "Petición demasiado grande"}, extra={"Connection": "close"})
+                # El cuerpo se lee siempre, aunque después se rechace la petición: si quedara sin leer, se
+                # mezclaría con la siguiente petición que llegue por la misma conexión (daba «Error 501»).
+                crudo = self.rfile.read(largo) if largo else b""
             if not self._host_ok():
                 return self._enviar(403, {"error": "Host no permitido"})
             url = urlparse(self.path)
@@ -292,17 +304,16 @@ def crear_manejador(app):
             if not ruta.startswith("/api/"):
                 return self._enviar(404, {"error": "No encontrado"})
             if not secrets.compare_digest(self.headers.get("X-Token", ""), app.token):
-                return self._enviar(403, {"error": "Falta la clave de acceso. Abre el programa de nuevo."})
+                # Cada vez que se abre el programa la clave cambia: casi siempre es una pestaña de antes.
+                return self._enviar(403, {"error": "Esta página es de una vez anterior en que se abrió el programa. "
+                                                   "Ciérrala y usa la que se abrió al iniciarlo.",
+                                          "clave_vieja": True})
             cuerpo = {}
-            if metodo == "POST":
-                largo = int(self.headers.get("Content-Length") or 0)
-                if largo > 2_000_000:
-                    return self._enviar(413, {"error": "Demasiado grande"})
-                if largo:
-                    try:
-                        cuerpo = json.loads(self.rfile.read(largo).decode("utf-8") or "{}")
-                    except ValueError:
-                        return self._enviar(400, {"error": "JSON inválido"})
+            if crudo:
+                try:
+                    cuerpo = json.loads(crudo.decode("utf-8") or "{}")
+                except ValueError:
+                    return self._enviar(400, {"error": "JSON inválido"})
                 if not isinstance(cuerpo, dict):
                     cuerpo = {}
             try:
@@ -324,10 +335,28 @@ def crear_manejador(app):
     return Manejador
 
 
+class Servidor(ThreadingHTTPServer):
+    daemon_threads = True
+    # En Windows, SO_REUSEADDR permite que otro programa se meta en el mismo puerto y reciba las peticiones;
+    # ahí se usa el modo exclusivo.
+    allow_reuse_address = not util.ES_WINDOWS
+
+    def server_bind(self):
+        if util.ES_WINDOWS and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            try:
+                self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            except OSError:
+                pass
+        super().server_bind()
+
+
 def _puerto_libre(preferido):
     for p in [preferido] + list(range(preferido + 1, preferido + 40)):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             try:
+                if Servidor.allow_reuse_address:
+                    # igual que el servidor: así un cierre reciente (conexiones en TIME_WAIT) no cambia el puerto
+                    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
                 s.bind(("127.0.0.1", p))
                 return p
             except OSError:
@@ -347,8 +376,7 @@ def main(argv=None):
     print("Leyendo el equipo...")
     puerto = _puerto_libre(args.puerto)
     app = App(puerto)
-    servidor = ThreadingHTTPServer(("127.0.0.1", puerto), crear_manejador(app))
-    servidor.daemon_threads = True
+    servidor = Servidor(("127.0.0.1", puerto), crear_manejador(app))
     app.servidor = servidor
     puerto = servidor.server_address[1]
     url = "http://127.0.0.1:%d/#t=%s" % (puerto, app.token)
